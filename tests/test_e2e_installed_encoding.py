@@ -457,7 +457,8 @@ def test_doctor_survives_undecodable_uv_version_bytes(
 
     result = run([str(encoding_client.console), "doctor"], tmp_path, env=env)
 
-    assert result.returncode in (0, 1), result.stdout + result.stderr
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "could not read uv --version" in " ".join(result.stdout.split())
     assert "Traceback" not in result.stdout + result.stderr
 
 

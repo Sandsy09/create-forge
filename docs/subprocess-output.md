@@ -65,7 +65,7 @@ Every production site that captures process output, and the rule it follows.
 
 | Site | Process | What it reads | Rule |
 | --- | --- | --- | --- |
-| `cli._uv_version` | `uv --version` | a version token, validated by regex before use | diagnostic |
+| `doctor._uv_version` | `uv --version` | a PEP 440 version token from a successful uv banner | diagnostic |
 | `cli._git_config` | `git config --get <key>` | whether a value is set | diagnostic |
 | `engine_source._run_uv` | `uv venv`, `uv pip install` | the return code only; output is never forwarded | not decoded |
 | `engine_source._call_worker` | the provisioned interpreter running `_engine_worker.py` | the JSON response | **protocol** |

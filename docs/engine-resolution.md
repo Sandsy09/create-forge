@@ -211,8 +211,14 @@ major version.
 | `copier_cache.exists` | whether that directory exists yet | when the `legacy` extra is installed |
 | `copier_cache.writable` | whether create-forge could write there (or into its deepest existing ancestor) without creating or altering it | when the `legacy` extra is installed — the one field that can fail a check and set `ok` to `false` |
 | `uv.path` | `shutil.which("uv")` — the binary `staging.create_uv_lock` would run | always, `null` when `uv` is not on `PATH` |
-| `uv.version` | the version token parsed from `uv --version`, or `null` if it can't be trusted | always; a subprocess, never a network call |
+| `uv.version` | the version token from a successful `uv --version`, or `null` if unavailable or invalid | a local subprocess |
 | `uv.package` | the (now required) `uv` distribution version | `importlib.metadata`, `null` only in a broken install |
+
+`doctor` checks the version of the executable on `PATH` against create-forge's
+declared `uv` dependency range. A missing executable, an unreadable version,
+or a version outside that range fails the `uv` check and exits `1`. The table
+and the JSON `checks` entry give the same guidance for installing or selecting
+a compatible executable. `uv.package` reports the separate Python distribution.
 
 `doctor` performs no network calls. Engine presence and the declared range
 are read via `importlib.metadata` and `src/create_forge/compat.py` alone,

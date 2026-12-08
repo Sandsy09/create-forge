@@ -9,15 +9,16 @@ mismatch are each one failed check row here, never a crash.
 from __future__ import annotations
 
 import json
-import re
 import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
-from importlib.metadata import PackageNotFoundError, version
+from importlib.metadata import PackageNotFoundError, requires, version
 from typing import TYPE_CHECKING
 
 import typer
+from packaging.requirements import InvalidRequirement, Requirement
+from packaging.version import Version
 from rich.console import Console
 from rich.table import Table
 
@@ -154,9 +155,7 @@ class CopierCache:
 
 @dataclass(frozen=True, slots=True)
 class UvStatus:
-    """The `uv` create-forge would actually run, and the one the `engine`
-    extra declares -- distinct facts that can legitimately differ.
-    """  # noqa: D205
+    """The executable on PATH and the separately installed uv distribution."""
 
     path: str | None
     version: str | None
@@ -207,16 +206,12 @@ def _tooling_diagnostics(checks: list[Check]) -> tuple[CopierCache | None, UvSta
     )
 
     uv_found = shutil.which("uv")
-    uv_version = _uv_version(uv_found)
-    checks.append(
-        Check(
-            "uv",
-            bool(uv_found),
-            f"{uv_version} ({uv_found})"
-            if uv_found and uv_version
-            else uv_found or "not on PATH — required by generated projects",
-        )
+    uv_status = UvStatus(
+        path=uv_found,
+        version=_uv_version(uv_found),
+        package=_optional_dist_version("uv"),
     )
+    checks.append(_uv_check(uv_status))
 
     try:
         from create_forge.runner import (  # noqa: PLC0415
@@ -232,9 +227,7 @@ def _tooling_diagnostics(checks: list[Check]) -> tuple[CopierCache | None, UvSta
                 informational=True,
             )
         )
-        return None, UvStatus(
-            path=uv_found, version=uv_version, package=_optional_dist_version("uv")
-        )
+        return None, uv_status
 
     cache = copier_cache_location()
     probe = cache_probe(cache)
@@ -268,12 +261,53 @@ def _tooling_diagnostics(checks: list[Check]) -> tuple[CopierCache | None, UvSta
             exists=probe.exists,
             writable=probe.writable,
         ),
-        UvStatus(
-            path=uv_found,
-            version=uv_version,
-            package=_optional_dist_version("uv"),
-        ),
+        uv_status,
     )
+
+
+def _declared_uv_requirement() -> Requirement | None:
+    """Read the required uv range from this release's package metadata."""
+    try:
+        for entry in requires("create-forge") or ():
+            requirement = Requirement(entry)
+            if (
+                requirement.name.lower() == "uv"
+                and requirement.marker is None
+                and requirement.specifier
+            ):
+                return requirement
+    except (PackageNotFoundError, InvalidRequirement, OSError):
+        return None
+    return None
+
+
+def _uv_check(uv: UvStatus) -> Check:
+    """Check the version of the executable create-forge will use."""
+    requirement = _declared_uv_requirement()
+    if requirement is None:
+        return Check(
+            "uv", False, "could not read the required uv range — reinstall create-forge"
+        )
+    if uv.path is None:
+        return Check(
+            "uv", False, f"not on PATH — install {requirement} and add it to PATH"
+        )
+    if uv.version is None:
+        return Check(
+            "uv",
+            False,
+            f"could not read uv --version ({uv.path}) — repair or replace this "
+            f"executable and put {requirement} first on PATH",
+        )
+    detected = f"{uv.version} ({uv.path})"
+    if uv.version not in requirement.specifier:
+        return Check(
+            "uv",
+            False,
+            f"{detected} is outside {requirement} — update this executable "
+            "or put a compatible uv first on PATH",
+        )
+    return Check("uv", True, detected)
 
 
 def _engine_check(engine_package: str | None, engine_range: str) -> Check:
@@ -460,21 +494,23 @@ def _gather_diagnostics() -> Diagnostics:  # noqa: PLR0915 - one linear pass gat
 
 
 def _uv_version(uv_path: str | None) -> str | None:
-    """The version `uv --version` reports, or None when it can't be trusted.
-
-    `uv --version` prints e.g. `uv 0.12.10`. Only a token that looks like a
-    version is returned, so nothing arbitrary from the subprocess can reach
-    `doctor`'s output.
-    """
+    """Extract a valid version token from a successful uv version banner."""
     if not uv_path:
         return None
     try:
         result = capture.run_captured([uv_path, "--version"], timeout=5)
-    except (OSError, subprocess.TimeoutExpired):  # pragma: no cover
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if result.returncode != 0:
         return None
     # A diagnostic read (CF-23.01): lenient, and only a validated token escapes.
-    match capture.decode_diagnostic(result.stdout).split():
-        case [_, token, *_] if re.fullmatch(r"[0-9][0-9A-Za-z.+-]*", token):
+    banner, _, _ = capture.decode_diagnostic(result.stdout).partition("\n")
+    match banner.split(maxsplit=2):
+        case ["uv", token, *_]:
+            try:
+                Version(token)
+            except ValueError:
+                return None
             return token
         case _:
             return None
