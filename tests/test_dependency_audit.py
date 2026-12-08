@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from packaging.version import Version
 
 from audit_dependencies import (
     AppliedFindings,
@@ -1020,6 +1021,21 @@ def _workflow(name: str) -> dict[Any, Any]:
 def test_ci_gates_all_green_on_the_audit_job() -> None:
     ci = _workflow("ci.yml")
     assert "audit" in ci["jobs"]["all-green"]["needs"]
+
+
+def test_workflows_and_lock_hook_use_the_same_patched_uv() -> None:
+    names = ("ci.yml", "docs.yml", "linux-checks.yml", "release.yml")
+    pins = {name: _workflow(name)["env"]["UV_VERSION"] for name in names}
+    pre_commit = yaml.safe_load(
+        (REPO_ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+    )
+    pins["uv-lock hook"] = next(
+        repo["rev"]
+        for repo in pre_commit["repos"]
+        if repo["repo"] == "https://github.com/astral-sh/uv-pre-commit"
+    )
+    assert len(set(pins.values())) == 1, pins
+    assert Version(pins["ci.yml"]) >= Version("0.13.4")  # GHSA-hq85-5cpj-mr62
 
 
 def test_release_requires_the_audit_job() -> None:

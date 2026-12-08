@@ -181,12 +181,16 @@ pipeline, and neither scans generated projects.
 
 ## Maintaining the pin
 
-`UV_VERSION` appears in `ci.yml`, `linux-checks.yml`, and `release.yml`, and
-is not updated by Dependabot ([docs/engine-updates.md](engine-updates.md)).
-Because `uv audit` is preview, moving it is a deliberate change: run
-`uv run poe audit`, confirm the scope cross-check still passes (22/29/73 on
-this lock), and let the tests re-verify the JSON schema. A uv change that
-moves the interface fails the audit visibly instead of passing quietly.
+`UV_VERSION` pins the uv executable in `ci.yml`, `linux-checks.yml`,
+`docs.yml`, and `release.yml`. Update the `uv-lock` hook in
+`.pre-commit-config.yaml` to the matching release. The audit tests enforce
+that these pins agree and meet the patched minimum from
+[GHSA-hq85-5cpj-mr62](https://github.com/advisories/GHSA-hq85-5cpj-mr62).
+
+When updating the pin, run `uv run poe audit` with the candidate executable
+and confirm that the scope cross-check still passes (22/29/73 on this lock).
+The audit tests verify the preview JSON schema and the outcome and outage
+policies.
 
 ## Exclusions
 
