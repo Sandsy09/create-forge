@@ -140,6 +140,7 @@ conventions](https://github.com/Sandsy09/create-forge/blob/main/docs/cli-convent
 | --- | --- |
 | Installed command is missing | Run `uv tool update-shell`, then open a new terminal. |
 | uvx runs an older CLI | Request `create-forge@latest`, or update your persistent installation. |
+| `doctor` reports that uv is missing, unreadable, or outside the supported range | Install a version in the range shown and make it the first uv on `PATH`. Use the reported path to locate any older copy. |
 | Generation cannot commit | Check `git config user.name` and `git config user.email`. |
 | Template download fails | Check the repository URL, requested Git ref, network, and repository access. |
 | Template cache is unusable, or `doctor` reports it not writable | Point `COPIER_CACHE_DIR` at a fresh writable directory (see below). Common on managed machines. |

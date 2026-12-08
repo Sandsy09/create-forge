@@ -7,17 +7,32 @@ import json
 from importlib.metadata import PackageNotFoundError
 from io import BytesIO, TextIOWrapper
 from pathlib import Path
+from subprocess import TimeoutExpired
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 from rich.console import Console
 from typer.testing import CliRunner
 
 import create_forge.runner as runner_module
+from create_forge import capture
 from create_forge.cli import app
 from create_forge.commands import _output as output_module
 from create_forge.commands import doctor as doctor_module
 
 runner = CliRunner()
+UV_PATH = str(Path("toolchain") / "uv")
+
+
+@pytest.fixture(autouse=True)
+def uv_probe(monkeypatch: pytest.MonkeyPatch) -> Mock:
+    """Control the PATH executable independently of the installed distribution."""
+    which = {"git": "git", "uv": UV_PATH}.get
+    monkeypatch.setattr(doctor_module, "shutil", SimpleNamespace(which=which))
+    probe = Mock(return_value=capture.Captured(0, b"uv 0.13.4 (build details)\n", b""))
+    monkeypatch.setattr(capture, "run_captured", probe)
+    return probe
 
 
 def test_doctor_reports_on_the_registry(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -232,6 +247,130 @@ def test_doctor_reports_the_copier_cache_and_uv(
     }
     assert set(payload["uv"]) == {"path", "version", "package"}
     assert "copier cache" in result.output  # informational row in the table too
+
+
+@pytest.mark.parametrize(
+    ("version", "expected_exit"),
+    [("0.13.3", 1), ("0.13.4", 0), ("0.13.7", 0), ("0.14.0", 1)],
+)
+def test_doctor_checks_uv_on_path(
+    monkeypatch: pytest.MonkeyPatch, uv_probe: Mock, version: str, expected_exit: int
+) -> None:
+    monkeypatch.setattr(doctor_module, "_git_config", lambda _key: "test")
+    uv_probe.return_value = capture.Captured(
+        0, f"uv {version} (build metadata)\r\n".encode(), b""
+    )
+
+    table = runner.invoke(app, ["doctor"])
+    result = runner.invoke(app, ["doctor", "--json"])
+    assert table.exit_code == result.exit_code == expected_exit
+    assert version in table.output
+    payload = json.loads(result.output)
+    assert payload["uv"] == {
+        "path": UV_PATH,
+        "version": version,
+        "package": importlib.metadata.version("uv"),
+    }
+    uv_check = next(check for check in payload["checks"] if check["name"] == "uv")
+    assert payload["ok"] is uv_check["ok"] is (expected_exit == 0)
+    if expected_exit:
+        assert "compatible uv first on PATH" in " ".join(table.output.split())
+        assert "compatible uv first on PATH" in uv_check["detail"]
+        assert ">=0.13.4" in uv_check["detail"]
+        assert "<0.14" in uv_check["detail"]
+    uv_probe.assert_called_with([UV_PATH, "--version"], timeout=5)
+
+
+def test_doctor_reports_uv_missing_from_path(
+    monkeypatch: pytest.MonkeyPatch, uv_probe: Mock
+) -> None:
+    monkeypatch.setattr(doctor_module, "_git_config", lambda _key: "test")
+    monkeypatch.setattr(
+        doctor_module, "shutil", SimpleNamespace(which={"git": "git"}.get)
+    )
+
+    table = runner.invoke(app, ["doctor"])
+    result = runner.invoke(app, ["doctor", "--json"])
+    assert table.exit_code == result.exit_code == 1
+    assert "not on PATH" in table.output
+    assert "add it to PATH" in " ".join(table.output.split())
+    payload = json.loads(result.output)
+    assert payload["ok"] is False
+    assert payload["uv"] == {
+        "path": None,
+        "version": None,
+        "package": importlib.metadata.version("uv"),
+    }
+    uv_check = next(check for check in payload["checks"] if check["name"] == "uv")
+    assert uv_check["ok"] is False
+    assert "install uv" in uv_check["detail"]
+    uv_probe.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "report",
+    [
+        capture.Captured(1, b"uv 0.13.4\n", b""),
+        capture.Captured(0, b"other-tool 0.13.4\n", b""),
+        capture.Captured(0, b"uv 0.13.fake\n", b""),
+        capture.Captured(0, b"uv \xff\n", b""),
+        PermissionError,
+        TimeoutExpired([UV_PATH, "--version"], 5),
+    ],
+)
+def test_doctor_reports_an_unusable_uv_executable(
+    monkeypatch: pytest.MonkeyPatch,
+    uv_probe: Mock,
+    report: capture.Captured | type[PermissionError] | TimeoutExpired,
+) -> None:
+    monkeypatch.setattr(doctor_module, "_git_config", lambda _key: "test")
+    if isinstance(report, capture.Captured):
+        uv_probe.return_value = report
+    else:
+        uv_probe.side_effect = report
+
+    table = runner.invoke(app, ["doctor"])
+    result = runner.invoke(app, ["doctor", "--json"])
+    assert table.exit_code == result.exit_code == 1
+    assert "repair or replace this executable" in " ".join(table.output.split())
+    payload = json.loads(result.output)
+    assert payload["ok"] is False
+    assert payload["uv"]["path"] == UV_PATH
+    assert payload["uv"]["version"] is None
+    uv_check = next(check for check in payload["checks"] if check["name"] == "uv")
+    assert uv_check["ok"] is False
+    assert "could not read uv --version" in uv_check["detail"]
+    assert "first on PATH" in uv_check["detail"]
+    assert "other-tool" not in result.output
+
+
+def test_doctor_applies_the_uv_range_from_its_distribution(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(doctor_module, "_git_config", lambda _key: "test")
+    monkeypatch.setattr(doctor_module, "requires", lambda _name: ["uv>=0.13.9,<0.14"])
+
+    result = runner.invoke(app, ["doctor", "--json"])
+
+    assert result.exit_code == 1
+    payload = json.loads(result.output)
+    uv_check = next(check for check in payload["checks"] if check["name"] == "uv")
+    assert uv_check["ok"] is False
+    assert ">=0.13.9" in uv_check["detail"]
+
+
+def test_doctor_reports_a_missing_uv_range(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(doctor_module, "_git_config", lambda _key: "test")
+    monkeypatch.setattr(doctor_module, "requires", lambda _name: None)
+
+    result = runner.invoke(app, ["doctor", "--json"])
+
+    assert result.exit_code == 1
+    payload = json.loads(result.output)
+    assert payload["uv"]["version"] == "0.13.4"
+    uv_check = next(check for check in payload["checks"] if check["name"] == "uv")
+    assert uv_check["ok"] is False
+    assert "reinstall create-forge" in uv_check["detail"]
 
 
 def test_doctor_fails_when_the_copier_cache_is_unwritable(
