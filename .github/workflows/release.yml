@@ -14,7 +14,8 @@ on:
         type: boolean
         default: false
 
-# Read-only by default. `release` re-grants `contents: write` for the tag push;
+# Read-only by default. `ci-evidence` reads Actions metadata.
+# `release` re-grants `contents: write` for the tag push;
 # `publish` re-grants `id-token: write` for PyPI Trusted Publishing. No job
 # holds a write scope it does not use -- see docs/workflow-security.md.
 # External actions are pinned to full commit SHAs (scripts/check_workflows.py).
@@ -47,18 +48,29 @@ jobs:
       - name: Audit locked dependencies
         run: uv run --no-project python scripts/audit_dependencies.py --on-outage fail
 
+  ci-evidence:
+    name: Protected CI evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Require protected CI on the release commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/check_release_ci.py
+
   release:
     runs-on: ubuntu-24.04
-    needs: audit
+    needs: [audit, ci-evidence]
     permissions:
       contents: write
     steps:
-      - name: Refuse to release from anything but main
-        if: github.ref != 'refs/heads/main'
-        run: |
-          echo "::error::Releases must be dispatched from main, not ${{ github.ref }}."
-          exit 1
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0

@@ -1040,7 +1040,7 @@ def test_workflows_and_lock_hook_use_the_same_patched_uv() -> None:
 
 def test_release_requires_the_audit_job() -> None:
     release = _workflow("release.yml")
-    assert release["jobs"]["release"]["needs"] == "audit"
+    assert "audit" in release["jobs"]["release"]["needs"]
 
 
 def test_audit_is_absent_from_the_reusable_linux_workflow() -> None:
