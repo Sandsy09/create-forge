@@ -81,7 +81,9 @@ def _run_pre_commit_install(dst: Path) -> str | None:
     try:
         result = capture.run_captured(args)
     except FileNotFoundError:
-        return f"uv is not on PATH; install uv>=0.12,<0.13, then {_hint(hint_command)}"
+        return (
+            f"uv is not on PATH; install uv>=0.13.4,<0.14, then {_hint(hint_command)}"
+        )
     except OSError as exc:
         return f"could not launch uv: {exc}; {_hint(hint_command)}"
     if result.returncode != 0:

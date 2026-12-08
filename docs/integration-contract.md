@@ -164,7 +164,8 @@ its installed console script for both accepted Data Science compositions; see
 the canonical
 [installed Data Science validation](installed-data-science-validation.md).
 
-The optional `engine` extra also includes `uv>=0.12,<0.13`. After a validated
+The client requires `uv>=0.13.4,<0.14`
+([ADR 0065](adr/0065-adopt-patched-uv-0-13.md)). After a validated
 render is written to adjacent staging, create-forge runs
 `uv lock --directory <staging-directory>` before the atomic rename. The lock
 is a client-finalisation artefact outside the engine's plan/result and follows

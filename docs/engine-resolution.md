@@ -61,9 +61,10 @@ compatible release — the first to discover the `batch` archetype, changing
 no protocol tuple or `metadata_version`. `0.6.0` was the first to discover the
 `streamlit` archetype, likewise changing neither. `0.5.0` was the first to publish
 `metadata_version` and component-manifest protocol `3`. `create-forge 0.2.1` added
-`uv>=0.12,<0.13` to the same dependency set so the client can create the
-engine-generated project's lock before finalisation; it is now required
-alongside the engine rather than bundled in its extra.
+uv to the same dependency set so the client can create the engine-generated
+project's lock before finalisation. It is now required alongside the engine.
+The current source declares `uv>=0.13.4,<0.14`
+([ADR 0065](adr/0065-adopt-patched-uv-0-13.md)).
 
 Adopting the 0.5, 0.6 and 0.7 lines keeps the Data Science components discoverable through
 `--archetype data-science`. CF-13.02

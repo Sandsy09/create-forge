@@ -106,7 +106,7 @@ def create_uv_lock(root: Path) -> None:
     except FileNotFoundError as exc:
         msg = (
             "could not create uv.lock because the uv executable is unavailable; "
-            "install uv>=0.12,<0.13 and retry"
+            "install uv>=0.13.4,<0.14 and retry"
         )
         raise StagingError(msg) from exc
     except OSError as exc:

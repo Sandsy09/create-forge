@@ -59,7 +59,7 @@ def test_create_uv_lock_reports_a_missing_executable(
 
     monkeypatch.setattr(subprocess, "run", missing)
 
-    with pytest.raises(StagingError, match=r"install uv>=0\.12,<0\.13"):
+    with pytest.raises(StagingError, match=r"install uv>=0\.13\.4,<0\.14"):
         create_uv_lock(tmp_path)
 
 

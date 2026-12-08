@@ -126,21 +126,26 @@ afterwards.
 `uv run poe evidence:candidate` prints the table below; it is the one place the
 binding is produced, and CF-21.03 re-runs it on the release commit.
 
+The 8 December 2026 Windows run passed 19 tests across the installed
+update-safety suite and the candidate dependency-metadata check. The
+POSIX-only symlink case was skipped. [ADR 0065](adr/0065-adopt-patched-uv-0-13.md)
+records the uv range change.
+
 | Field | Value |
 | --- | --- |
-| Commit | `a9c48c7fcb5706de828ec541be9fbb9f9baa8184` (`main` before CF-23.01; measured with that change applied, uncommitted) |
-| create-forge version | `0.4.0` |
-| create-forge wheel (archive) | `create_forge-0.4.0-py3-none-any.whl` `sha256:817f21ac554f53cda43a1aef4fbb1e6230357ee19b22df7edce0d33fa1cbb366` |
-| create-forge wheel content digest | `sha256:be48e08f3e528edbb36874af6f3eff80398877d21498bff94c3ac69770399b29` |
-| create-forge sdist (archive) | `create_forge-0.4.0.tar.gz` `sha256:af5ab5a4d074af9a9c1eea82fd1767e4dc87509f21d7853fc21246cb46a2f9c2` |
-| create-forge sdist content digest | `sha256:68a2c5007dccca587224373bfe5e697af7af9d2d41918a5bcb58516b831c1a15` |
-| forge-template version | `0.6.0` (from `uv.lock`) |
-| forge-template sdist | `forge_template-0.6.0.tar.gz` `sha256:07e036a582d038f704c5678a75d93c75cec186e8fb138b75ae08d933dd0b9db8` |
-| forge-template wheel | `forge_template-0.6.0-py3-none-any.whl` `sha256:cf21152242a81b6a19d5298521a77f504063091759b5cca721b3f527c64ac742` |
-| uv | `uv 0.12.13 (0ebbd9274 2026-09-10 x86_64-pc-windows-msvc)` |
+| Commit | `8b893bfa6a62690d6c800bbb01c1eedaa57c6e3e` (base commit with the uv 0.13 repair applied) |
+| create-forge version | `0.6.0` |
+| create-forge wheel (archive) | `create_forge-0.6.0-py3-none-any.whl` `sha256:0a31b851b851d6ddd26898c4071c5bfc8cdbf65d7cde89a8913c3f12d39141bb` |
+| create-forge wheel content digest | `sha256:cedd2db8bc0a76de627fc50e717dd19e78247baf3f976d4ccb1b447109a48963` |
+| create-forge sdist (archive) | `create_forge-0.6.0.tar.gz` `sha256:fd967fa6ebcbd4b4cae7be7f18596bab7b1e0d63de51dfebe000e1dc7d856447` |
+| create-forge sdist content digest | `sha256:62981ce4e064a806dcc1718ed060130a3dda2dc73ead300f2e619b6a9d615a02` |
+| forge-template version | `0.7.0` (from `uv.lock`) |
+| forge-template sdist | `forge_template-0.7.0.tar.gz` `sha256:7d0e236422ab30837564ff030993b9edb8e7410a6f370a28aa4f0203c6b85580` |
+| forge-template wheel | `forge_template-0.7.0-py3-none-any.whl` `sha256:edaf0604fbfdc746c5ba6c5bd4b42b080919b8fa421b04d6f08345b6d89e37a3` |
+| uv | `uv 0.13.4 (7456b60bc 2026-10-20 x86_64-pc-windows-msvc)` |
 | git | `git version 2.47.1.windows.2` |
 | Python | `3.13.1` |
-| Safety-relevant source digest | `sha256:719ee6b36faff3ff4bd9500580690b4b6abbccb86f58ced88648808e2383ddb6` |
+| Safety-relevant source digest | `sha256:88033fb999ad6587242bae22ec0511f36efb93335ddc9159b5ea30ce78d2791c` |
 
 - **Bound to the content digest, not the archive hash.** Building the same source
   in two build environments gave wheels with byte-identical members, order,

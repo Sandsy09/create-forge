@@ -168,7 +168,7 @@ def _run_uv(args: Sequence[str]) -> None:
     if uv is None:
         msg = (
             "could not provision the engine source because the uv "
-            "executable is unavailable; install uv>=0.12,<0.13 and retry"
+            "executable is unavailable; install uv>=0.13.4,<0.14 and retry"
         )
         raise EngineSourceError(msg)
     try:

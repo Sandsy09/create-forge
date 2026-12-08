@@ -77,8 +77,8 @@ third finalisation behaviour to learn.
 
 `staging.create_uv_lock` executes the fixed command directly, without a shell,
 after all reviewed files are present and before the staging context renames the
-tree. `create-forge[engine]` includes `uv>=0.12,<0.13`; the default Copier path
-does not gain another uv dependency or task.
+tree. The client requires `uv>=0.13.4,<0.14`
+([ADR 0065](adr/0065-adopt-patched-uv-0-13.md)).
 
 A missing executable, process-launch error, or non-zero resolver status becomes
 an actionable `StagingError`. Raw subprocess output is not exposed because

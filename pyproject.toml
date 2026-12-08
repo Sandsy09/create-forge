@@ -39,13 +39,10 @@ dependencies = [
     # stays the only module that imports it; src/create_forge/compat.py holds
     # the range itself so `doctor` can report it without importing the engine.
     "forge-template>=0.7,<0.8",
-    # ADR 0021 adds bounded uv to finalise the engine render's dynamic
-    # lockfile; ADR 0038 reviewed that floor and held it at `0.12` while every
-    # published advisory was fixed below it. ADR 0063 (CF-29.03) raises it to
-    # 0.12.18, the release that fixes GHSA-2cv4-cqwr-gwf7 (Windows wheel
-    # extraction path traversal). Now required alongside the engine itself
-    # rather than bundled in its extra.
-    "uv>=0.12.18,<0.13",
+    # uv finalises the generated lockfile and installs isolated providers
+    # (ADRs 0021 and 0044). ADR 0065 moves the supported line to 0.13,
+    # starting at the first release with the certificate trust-store fix.
+    "uv>=0.13.4,<0.14",
     # >=0.16: typer 0.15.0-0.15.3 declare an uncapped click and break against
     # click >=8.2 (TyperArgument.make_metavar), and 0.15.4 pins click <8.2.
     # 0.16.0 is the first release that works with current click. The CI
@@ -90,7 +87,9 @@ docs = ["mkdocs>=1.6,<2", "mkdocs-material>=9.5,<10"]
 lint = ["ruff>=0.14", "pre-commit>=4.0"]
 test = [
     "pytest>=8.3",
-    "pytest-cov>=6.0",
+    # 7.0 removes the subprocess hook that mixed statement and branch data
+    # when the dependency-floor job combined its coverage files.
+    "pytest-cov>=7.0",
     # Drives questionary without a TTY.
     "prompt-toolkit>=3.0",
     # Parses forge-template's copier.yml in tests/test_drift.py.
