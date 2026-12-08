@@ -443,15 +443,19 @@ def _write_exceptions(tmp_path: Path, body: str) -> Path:
     return path
 
 
-_VALID_ENTRY = (
-    "[[exception]]\n"
-    'id = "GHSA-1"\n'
-    'package = "pkg"\n'
-    'rationale = "no fix yet"\n'
-    'owner = "alex"\n'
-    "added = 2026-09-01\n"
-    "expires = 2026-11-25\n"
-)
+def _exception_entry(added: dt.date, expires: dt.date) -> str:
+    return (
+        "[[exception]]\n"
+        'id = "GHSA-1"\n'
+        'package = "pkg"\n'
+        'rationale = "no fix yet"\n'
+        'owner = "alex"\n'
+        f"added = {added.isoformat()}\n"
+        f"expires = {expires.isoformat()}\n"
+    )
+
+
+_VALID_ENTRY = _exception_entry(dt.date(2026, 9, 1), dt.date(2026, 11, 25))
 
 
 def test_parse_exceptions_accepts_a_valid_entry(tmp_path: Path) -> None:
@@ -836,7 +840,10 @@ def test_main_an_exception_suppresses_and_exits_zero(
         CommandResult(0, _export_bytes(2), b""),
         CommandResult(0, _export_bytes(5), b""),
     )
-    exceptions_path = _write_exceptions(tmp_path, _VALID_ENTRY)
+    today = dt.datetime.now(dt.UTC).date()
+    exceptions_path = _write_exceptions(
+        tmp_path, _exception_entry(today, today + dt.timedelta(days=7))
+    )
     code = main(
         [
             "--pyproject",

@@ -120,11 +120,9 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # Runs the fast suite against the *lowest* versions the published metadata
-  # allows, so `copier>=9.15.2,<10` and the `engine` extra's
-  # `forge-template` / `uv` floors are tested claims rather than assertions --
-  # the advisory-cleared Copier floor (ADR 0038) has to hold at its own lower
-  # bound, not just at whatever CI happens to resolve. Every other job takes
-  # the newest satisfying release.
+  # allows, including the advisory-cleared Copier and uv floors (ADRs 0038
+  # and 0065). The test group's floor includes pytest-cov 7, so coverage
+  # keeps measuring branches without the old subprocess startup hook.
   # ---------------------------------------------------------------------------
   floor:
     name: Dependency floor

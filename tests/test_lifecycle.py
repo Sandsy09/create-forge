@@ -184,7 +184,7 @@ def test_reports_a_missing_uv_executable(
 
     assert len(warnings) == 1
     assert "uv is not on PATH" in warnings[0]
-    assert "uv>=0.12,<0.13" in warnings[0]
+    assert "uv>=0.13.4,<0.14" in warnings[0]
 
 
 def test_never_raises_and_never_echoes_raw_subprocess_output(
