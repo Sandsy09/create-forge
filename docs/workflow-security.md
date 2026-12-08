@@ -71,6 +71,7 @@ it needs one:
 | `linux-checks.yml` — all jobs | `contents: read` (declared, and the ceiling for a called workflow) | the Linux checks the gate and the canary share |
 | `runner-canary.yml` — all jobs | `contents: read` (inherited) | trial the next Ubuntu image; nothing here writes |
 | `ci.yml` / `release.yml` — `audit` | `contents: read` (inherited) | audit `uv.lock` for known vulnerabilities (ADR 0059); read-only, no bypass |
+| `release.yml` — `ci-evidence` | `contents: read`, `actions: read` | read protected CI results for the release commit |
 | `release.yml` — `release` | `contents: write` | push the release tag, create the GitHub release |
 | `release.yml` — `publish` | `contents: read`, `id-token: write` | check out, then PyPI Trusted Publishing |
 | `docs.yml` — `build` | `contents: read` (inherited) | check out, build the site |
@@ -81,6 +82,16 @@ workflow level, and requires every workflow to declare a top-level
 `permissions:` key so it never falls back to the repository's default token
 scopes. Job-level scopes are not otherwise constrained: a new job that needs
 `packages: write`, say, places it on the job.
+
+## Protected CI evidence for releases
+
+Both a release dry run and publication require the dependency audit and
+protected CI evidence. The evidence job only accepts a push run of `ci.yml`
+on `main` for the SHA dispatched to Release. The latest matching run must have
+succeeded, with a successful `All checks passed` job in its latest attempt.
+Missing, unsuccessful, or unreadable evidence stops the release before it
+can create a tag. Wait for CI or rerun it on the release commit, then dispatch
+Release again.
 
 ## The runner rule
 

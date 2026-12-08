@@ -234,9 +234,10 @@ tag — see [ADR 0009](docs/adr/0009-pyproject-as-the-single-version-source.md).
    changelog: `uv run git-cliff --tag vX.Y.Z --output CHANGELOG.md`.
 2. Merge it. Wait for `All checks passed` on `main`.
 3. Actions → Release → Run workflow, with `dry_run` checked. Confirm the
-   computed tag and generated notes in the run summary. This also runs the
-   dependency audit, which `release` needs and which fails the workflow on
-   any finding or an OSV outage — see "Dependency audit" above.
+   computed tag and generated notes in the run summary. Both modes require
+   [protected CI on the dispatched commit](docs/workflow-security.md#protected-ci-evidence-for-releases)
+   and a fresh dependency audit. An audit finding or OSV outage stops the
+   release. See "Dependency audit" above.
 4. Run it again with `dry_run` unchecked. This tags `main`, pushes the tag,
    publishes the GitHub release, and publishes `create-forge` to PyPI via
    Trusted Publishing (OIDC; no stored token, gated by the `pypi` GitHub
