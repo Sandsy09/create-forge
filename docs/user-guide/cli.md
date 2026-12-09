@@ -5,7 +5,7 @@
 | Command | Purpose |
 | --- | --- |
 | `new [NAME]` | Generate a project through the engine (default) or `--legacy` Copier; ask for missing answers interactively. |
-| `list` | List the discovered engine catalogue (default), or `list --legacy` for the bundled Copier template registry. |
+| `list` | List the discovered engine catalogue or use `--legacy` for the bundled Copier registry. Add `--json` for machine-readable output. |
 | `update [PROJECT]` | Update a project, defaulting to the current directory. Routes automatically by the project's own files; `--legacy` forces the Copier route. |
 | `doctor` | Report environment and package compatibility checks. |
 | `config init` | Write a commented starter configuration without overwriting an existing file. |
@@ -35,6 +35,11 @@ for precedence and prompt order, and [choosing a project
 type](projects.md) for a recipe per archetype.
 
 ## Scripts and CI
+
+Use `list --json` to discover component IDs for scripts and integrations.
+Use `list --legacy --json` for bundled Copier templates. Read
+`schema_version` before consuming `components` and check the exit status
+before parsing the output. [Catalogue JSON schema](https://github.com/Sandsy09/create-forge/blob/main/docs/cli-command-map.md#catalogue-json-schema)
 
 ```bash
 uvx create-forge@0.6.0 new "Automation Lib" --archetype library --yes --data author_name=Example --data author_email=example@example.com

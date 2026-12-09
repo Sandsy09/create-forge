@@ -274,17 +274,13 @@ def list_templates(
             "--legacy", help="List the bundled Copier template registry instead."
         ),
     ] = False,
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Print the versioned JSON catalogue."),
+    ] = False,
 ) -> None:
-    """Show the discovered engine catalogue, or the legacy template registry.
-
-    ADR 0040 decisions 7/9 (CF-18.01): the default view is the engine's own
-    discovered catalogue, grouped archetypes-then-capabilities-then-platforms
-    and built only from `discover_components()` -- reading no component
-    resource and naming no component id in shipped code. `list --legacy` is
-    the pre-cutover registry table, the only place it is listed after the
-    cutover.
-    """
-    _catalogue_command.list_templates(legacy=legacy)
+    """Show the discovered engine catalogue, or the legacy template registry."""
+    _catalogue_command.list_templates(legacy=legacy, as_json=as_json)
 
 
 @app.command("update")

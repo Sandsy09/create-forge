@@ -182,6 +182,19 @@ def test_plain_install_list_shows_the_discovered_catalogue(
     assert "library" in result.stdout
     assert "archetype" in result.stdout
 
+    result = run(
+        [str(plain_client.console), "list", "--json"],
+        plain_client.root,
+        env=plain_client.env,
+    )
+    assert_success(result, "installed create-forge list --json")
+    payload = json.loads(result.stdout)
+    assert payload["schema_version"] == 1
+    assert payload["source"] == "engine"
+    assert ("library", "archetype") in {
+        (item["id"], item["kind"]) for item in payload["components"]
+    }
+
 
 def test_plain_install_list_legacy_works_without_copier(
     plain_client: InstalledClient,
@@ -199,6 +212,19 @@ def test_plain_install_list_legacy_works_without_copier(
     )
     assert_success(result, "installed create-forge list --legacy")
     assert "library" in result.stdout
+
+    result = run(
+        [str(plain_client.console), "list", "--legacy", "--json"],
+        plain_client.root,
+        env=plain_client.env,
+    )
+    assert_success(result, "installed create-forge list --legacy --json")
+    payload = json.loads(result.stdout)
+    assert payload["schema_version"] == 1
+    assert payload["source"] == "legacy"
+    assert ("library", "template") in {
+        (item["id"], item["kind"]) for item in payload["components"]
+    }
 
 
 def test_plain_install_new_legacy_exits_3_naming_the_remedy(
