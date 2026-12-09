@@ -78,7 +78,7 @@ below).
 | v0.4.x | `forge-template>=0.5,<0.6` | 1 (supported) | Superseded by v0.5.x (ADR 0056). The engine-default cutover release, published as `create-forge 0.4.0` (ADR 0042, CF-18.01; ADR 0049, CF-18.07) |
 | v0.5.x | `forge-template>=0.6,<0.7` | 1 (supported) | Superseded by v0.6.x (ADR 0064). The Streamlit client release, adopting the `0.6` provider line (ADR 0050, CF-21.01), published as `create-forge 0.5.0` (ADR 0056, CF-21.03); it rejects `forge-template 0.7.0` with exit `3` |
 | v0.6.x | `forge-template>=0.7,<0.8` | 1 (supported) | Published Batch client line (ADR 0064) |
-| Source | `forge-template>=0.8,<0.9` | 1 (supported) | FastAPI provider adoption (ADR 0067) |
+| v0.7.x | `forge-template>=0.8,<0.9` | 1 (supported) | FastAPI release candidate (ADRs 0067 and 0068) |
 
 CF-18.01 adopted the `v0.4.x` line: `forge-template` moved from the optional
 `engine` extra into `[project.dependencies]`, making the engine the default

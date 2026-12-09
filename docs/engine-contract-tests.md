@@ -11,7 +11,8 @@ the range to the `forge-template` 0.4 compatibility line, what CF-14.01
 and making the engine a required dependency, what CF-21.01 (ADR 0050) did
 by adopting the `0.6.0` Streamlit provider release, and what CF-29.01 (ADR
 0061) did by adopting the `0.7.0` Batch provider release. ADR 0067 adopts the
-published `0.8.0` FastAPI provider on `main`. Published client versions 0.6.x,
+published `0.8.0` FastAPI provider for the `0.7.0` candidate (ADR 0068).
+Published client versions 0.6.x,
 0.5.x, and 0.4.x use provider lines 0.7, 0.6, and 0.5 respectively.
 
 ## Supported range
