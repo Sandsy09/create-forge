@@ -176,7 +176,7 @@ def test_candidate_wheel_installs_the_reviewed_pair(
     # now -- there is no more `engine` extra to gate them behind.
     engine = _base_requirement(requirements, "forge-template")
     uv = _base_requirement(requirements, "uv")
-    assert {str(specifier) for specifier in engine.specifier} == {">=0.7", "<0.8"}
+    assert {str(specifier) for specifier in engine.specifier} == {">=0.8", "<0.9"}
     assert {str(specifier) for specifier in uv.specifier} == {">=0.13.4", "<0.14"}
     assert Version(payload["uv_version"]) in uv.specifier
 
