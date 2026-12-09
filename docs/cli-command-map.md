@@ -95,9 +95,9 @@ threading partial calls through two branches.
 
 | | |
 | --- | --- |
-| **Inputs** | `--legacy` (prints the bundled Copier registry table instead of the discovered engine catalogue). |
+| **Inputs** | `--legacy` selects the bundled Copier registry. `--json` selects machine-readable output for either route. |
 | **Prompts** | None. |
-| **Outputs** | A table: `ID`/`Name`/`Description`/`Status` (`--legacy`) or `ID`/`Kind`/`Name`/`Description` (default, grouped archetypes-then-capabilities-then-platforms). |
+| **Outputs** | By default, a table with `ID`, `Kind`, `Name`, `Description` for engine components or `ID`, `Name`, `Description`, `Status` for legacy templates. With `--json`, one [catalogue document](#catalogue-json-schema) on stdout. |
 | **Exit codes** | `0` normal. `1`: `--legacy` with a malformed bundled registry (CF-25.01 found and fixed this — see below) or a `ForgeEngineError` from discovery. `3`: engine missing or incompatible (default route). |
 | **Config effects** | None. |
 
@@ -108,8 +108,31 @@ exit-`1` message every other reader of the registry (`doctor`,
 `_select_template`) already produces — the one inconsistency in CLAUDE.md's
 "no traceback reaches the user" convention. Fixed with the same
 `try/except RuntimeError` shape those callers use.
-`tests/test_cli.py::test_list_legacy_broken_registry_is_a_user_error` is the
+`tests/commands/test_catalogue.py::test_list_legacy_broken_registry_is_a_user_error` is the
 regression test, proven red against the unfixed code first.
+
+### Catalogue JSON schema
+
+The version 1 document contains three top-level fields. The schema version
+tracks the catalogue format independently of the CLI and provider versions.
+
+| Field | Type | Value |
+| --- | --- | --- |
+| `schema_version` | integer | `1`. Incompatible changes increment this number. |
+| `source` | string | `engine` for discovery or `legacy` with `--legacy`. |
+| `components` | array | Records with the four string fields `id`, `kind`, `name` and `description`. An empty catalogue returns an empty array. |
+
+Engine records use `archetype`, `capability` or `platform` as the kind. The
+array groups them in that order and preserves discovery order within each
+group. With `--legacy --json`, records use kind `template` in bundled
+registry order. Legacy listing works without the optional Copier dependency.
+Use `id` to select a record within its source. Names and descriptions are
+display text supplied by the provider or registry.
+
+A successful listing prints one newline-terminated JSON document. A
+discovery, compatibility or registry failure prints a human-readable
+diagnostic to stderr, leaves stdout empty and uses the exit codes above.
+[ADR 0066](adr/0066-version-the-list-json-catalogue.md)
 
 ## `update`
 
