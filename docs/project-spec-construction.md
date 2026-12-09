@@ -209,7 +209,9 @@ everything else there.
 
 Before that protocol comparison, `engine._require_supported_package` checks
 the installed package version against `compat.SUPPORTED_ENGINE_RANGE`
-(`forge-template>=0.7,<0.8` as of
+(`forge-template>=0.8,<0.9` as of
+[ADR 0067](adr/0067-adopt-the-0-8-fastapi-provider-line.md);
+`>=0.7,<0.8` under
 [ADR 0061](adr/0061-adopt-the-0-7-batch-provider-line.md) (CF-29.01);
 `>=0.6,<0.7` under
 [ADR 0050](adr/0050-adopt-the-0-6-streamlit-provider-line.md) (CF-21.01);
@@ -261,7 +263,8 @@ moved it into `[project.dependencies]` as a **required** dependency —
 instead; [ADR 0050](adr/0050-adopt-the-0-6-streamlit-provider-line.md) (CF-21.01)
 moved that range to `>=0.6,<0.7`, and
 [ADR 0061](adr/0061-adopt-the-0-7-batch-provider-line.md) (CF-29.01) to
-`>=0.7,<0.8`. `create-forge` itself (`pip install create-forge`, or
+`>=0.7,<0.8`. [ADR 0067](adr/0067-adopt-the-0-8-fastapi-provider-line.md)
+moves it to `>=0.8,<0.9`. `create-forge` itself (`pip install create-forge`, or
 `uvx create-forge`) now always resolves the engine; no `[tool.uv.sources]`
 override, no dev-only dependency group. Either resolution is from PyPI like
 any other dependency.

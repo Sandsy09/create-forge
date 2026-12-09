@@ -77,7 +77,8 @@ below).
 | v0.3.x (`engine` extra) | `forge-template>=0.4.1,<0.5` | 1 (supported) | Superseded by v0.4.x (ADR 0042) |
 | v0.4.x | `forge-template>=0.5,<0.6` | 1 (supported) | Superseded by v0.5.x (ADR 0056). The engine-default cutover release, published as `create-forge 0.4.0` (ADR 0042, CF-18.01; ADR 0049, CF-18.07) |
 | v0.5.x | `forge-template>=0.6,<0.7` | 1 (supported) | Superseded by v0.6.x (ADR 0064). The Streamlit client release, adopting the `0.6` provider line (ADR 0050, CF-21.01), published as `create-forge 0.5.0` (ADR 0056, CF-21.03); it rejects `forge-template 0.7.0` with exit `3` |
-| v0.6.x | `forge-template>=0.7,<0.8` | 1 (supported) | Current architecture; the `0.7` batch provider line (ADR 0061, CF-29.01), released as `create-forge 0.6.0` (ADR 0064, CF-29.03) |
+| v0.6.x | `forge-template>=0.7,<0.8` | 1 (supported) | Published Batch client line (ADR 0064) |
+| Source | `forge-template>=0.8,<0.9` | 1 (supported) | FastAPI provider adoption (ADR 0067) |
 
 CF-18.01 adopted the `v0.4.x` line: `forge-template` moved from the optional
 `engine` extra into `[project.dependencies]`, making the engine the default
@@ -123,6 +124,12 @@ there. That adoption did not itself release `create-forge`: CF-29.02
 validated installed batch generation, and CF-29.03
 ([ADR 0064](adr/0064-publish-create-forge-0-6-0.md)) released the line as
 `create-forge 0.6.0`.
+
+[ADR 0067](adr/0067-adopt-the-0-8-fastapi-provider-line.md) adopts the
+[published FastAPI provider](https://pypi.org/project/forge-template/0.8.0/).
+The provider declares FastAPI and its Boolean option through the existing
+public facade and protocols. The client adopts the new minor range and
+validates the option through its existing selection and ProjectSpec flow.
 
 `forge-template` `0.3.1` -- a packaging-only patch over the `0.3.0` production
 catalogue CF-08.02 adopted -- was the first version published to PyPI

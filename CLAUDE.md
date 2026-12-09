@@ -247,8 +247,9 @@ canonical [dependency audit contract](docs/dependency-audit.md).
 
 ## Current state
 
-`create-forge 0.6.0` is the latest **tagged and published** release — the
-batch client release (CF-29.03, ADR 0064): it pairs with the
+`create-forge 0.6.1` is the latest tagged and published client release.
+The source adopts the `forge-template 0.8.0` FastAPI provider (ADR 0067).
+The published 0.6.x client line pairs with the
 `forge-template 0.7.0` provider line (`forge-template>=0.7,<0.8`, line
 `v0.6.x-engine`), which adds the `batch` archetype (ADR 0061); its `doctor`
 applies the declared engine range rather than checking presence alone, and it

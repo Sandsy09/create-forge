@@ -1,7 +1,7 @@
 """Installed-client Data Science end-to-end validation (CF-14.02).
 
 Builds the create-forge candidate wheel, installs it alongside the reviewed
-PyPI ``forge-template 0.7.0`` release into a clean virtual environment --
+PyPI ``forge-template 0.8.0`` release into a clean virtual environment --
 `forge-template` is a required dependency since ADR 0040 (CF-18.01), so no
 extra is needed to pull it in -- then drives the real installed
 ``create-forge`` console script through its default (engine) `new` path.

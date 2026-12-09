@@ -61,7 +61,7 @@ DOCS_INDEX = REPO_ROOT / "docs" / "README.md"
 SRC_ROOT = REPO_ROOT / "src" / "create_forge"
 ENGINE_ADAPTER = SRC_ROOT / "engine.py"
 
-ENGINE_REQUIREMENT = "forge-template>=0.7,<0.8"
+ENGINE_REQUIREMENT = "forge-template>=0.8,<0.9"
 UV_REQUIREMENT = "uv>=0.13.4,<0.14"
 
 # ADR 0038 raised the Copier floor past the destination-escape advisories

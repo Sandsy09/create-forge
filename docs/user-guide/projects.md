@@ -14,6 +14,23 @@ supported, unaffected by any of this.
 | [Batch Job](batch.md) | Package, job entry point (console script and `python -m`), tracked sample input, a test that runs the job | `create-forge update` |
 | [Legacy Copier library](library.md#legacy-copier-library-legacy) | Installable package, shared checks, three packaging modes | `create-forge update` (Copier route) |
 
+## FastAPI service
+
+With a client that supports `forge-template>=0.8,<0.9`, choose **FastAPI
+Service** interactively or generate a service with API documentation disabled:
+
+```bash
+create-forge new "Weather API" --archetype fastapi --yes \
+  --data license=mit --component-option fastapi.enable_docs=false
+cd weather-api
+uv run --locked poe check
+uv run poe run
+```
+
+The local server answers `GET /health` at `http://127.0.0.1:8000/health`.
+Generated API documentation is enabled by default. Run `create-forge doctor`
+to see the provider range your installed client supports.
+
 ## What every archetype shares
 
 Every archetype includes a `src/` package, `pyproject.toml`, `uv.lock`,

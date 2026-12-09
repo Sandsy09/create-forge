@@ -91,7 +91,7 @@ def test_doctor_fails_when_the_engine_is_not_installed(
     assert "create-forge" in result.output
     assert "copier" in result.output
     assert "not installed" in result.output
-    assert "forge-template>=0.7,<0.8" in result.output
+    assert "forge-template>=0.8,<0.9" in result.output
     assert "engine" in result.output
     assert "integration line" in result.output
     assert "v0.6.x-engine" in result.output
@@ -105,7 +105,7 @@ def test_doctor_reports_the_installed_engine_package_when_present(
     passes.
     """
     monkeypatch.setattr(doctor_module, "_git_config", lambda _key: "test")
-    _show_engine_extra(monkeypatch, "0.7.0")
+    _show_engine_extra(monkeypatch, "0.8.0")
 
     table_result = runner.invoke(app, ["doctor"])
     result = runner.invoke(app, ["doctor", "--json"])
@@ -114,11 +114,11 @@ def test_doctor_reports_the_installed_engine_package_when_present(
     assert "integration line" in table_result.output
     assert "v0.6.x-engine" in table_result.output
     payload = json.loads(result.output)
-    assert payload["integration"]["engine_package"] == "0.7.0"
+    assert payload["integration"]["engine_package"] == "0.8.0"
     assert payload["integration"]["line"] == "v0.6.x-engine"
 
 
-@pytest.mark.parametrize("installed", ["0.6.0", "0.8.0"])
+@pytest.mark.parametrize("installed", ["0.6.0", "0.7.0", "0.9.0"])
 def test_doctor_fails_an_installed_engine_outside_the_supported_range(
     monkeypatch: pytest.MonkeyPatch, installed: str
 ) -> None:
@@ -144,13 +144,13 @@ def test_doctor_fails_an_installed_engine_outside_the_supported_range(
     checks = {c["name"]: c for c in payload["checks"]}
     assert checks["engine"]["ok"] is False
     assert installed in checks["engine"]["detail"]
-    assert "forge-template>=0.7,<0.8" in checks["engine"]["detail"]
+    assert "forge-template>=0.8,<0.9" in checks["engine"]["detail"]
     assert checks["engine negotiation"]["ok"] is True
     assert payload["integration"]["engine_package"] == installed
     assert payload["integration"]["projectspec_protocol"]["detected"] is not None
 
 
-@pytest.mark.parametrize("installed", ["0.7.0", "0.7.9"])
+@pytest.mark.parametrize("installed", ["0.8.0", "0.8.9"])
 def test_doctor_passes_an_installed_engine_inside_the_supported_range(
     monkeypatch: pytest.MonkeyPatch, installed: str
 ) -> None:
@@ -184,7 +184,7 @@ def test_doctor_json_emits_the_documented_shape(
     integration = payload["integration"]
     assert integration["line"] == "v0.6.x-engine"
     assert integration["engine_package"] is not None
-    assert integration["engine_range"] == "forge-template>=0.7,<0.8"
+    assert integration["engine_range"] == "forge-template>=0.8,<0.9"
     assert integration["projectspec_protocol"]["supported"] == "1"
     assert integration["projectspec_protocol"]["detected"] is not None
     assert integration["component_manifest_protocol"]["supported"] == "1,2,3"
