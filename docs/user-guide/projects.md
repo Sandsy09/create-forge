@@ -17,7 +17,7 @@ supported, unaffected by any of this.
 ## FastAPI service
 
 With a client that supports `forge-template>=0.8,<0.9`, choose **FastAPI
-Service** interactively or generate a service with API documentation disabled:
+Service** interactively. This command generates a service with API docs disabled.
 
 ```bash
 create-forge new "Weather API" --archetype fastapi --yes \
