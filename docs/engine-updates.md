@@ -44,7 +44,7 @@ own path.
 
 | create-forge line | Compatibility-line dependency | Declared range | Status |
 | --- | --- | --- | --- |
-| Source default `new` (required) | `forge-template` | `>=0.8,<0.9` | FastAPI provider adoption (ADR 0067) |
+| v0.7.x default `new` (required) | `forge-template` | `>=0.8,<0.9` | FastAPI release candidate (ADRs 0067 and 0068) |
 | v0.6.x default `new` (required) | `forge-template` | `>=0.7,<0.8` | Published Batch client line (ADR 0064) |
 | v0.5.x default `new` (required) | `forge-template` | `>=0.6,<0.7` | Superseded by v0.6.x (ADR 0064); the Streamlit client release, adopting the `0.6` provider line (ADR 0050, CF-21.01), published as `create-forge 0.5.0` (ADR 0056, CF-21.03) |
 | v0.4.x default `new` (required) | `forge-template` | `>=0.5,<0.6` | Superseded by v0.5.x (ADR 0056); the engine-default cutover release, published as `create-forge 0.4.0` (ADR 0042, CF-18.01; ADR 0049, CF-18.07) |
