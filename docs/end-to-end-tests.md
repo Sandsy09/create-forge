@@ -16,7 +16,7 @@ released tag, then the generated project's own `uv run poe check` — the
 Copier path (CF-07.06, [ADR 0016](adr/0016-end-to-end-reference-client-tests.md)).
 `tests/test_e2e_engine_generation.py` does the same for the default engine
 path (first reachable only via the hidden `--engine-preview` flag, now the
-default since CF-18.01), against the real installed `forge-template>=0.7,<0.8`
+default since CF-18.01), against the real installed `forge-template>=0.8,<0.9`
 engine (CF-08.04, [ADR 0020](adr/0020-engine-path-end-to-end-tests.md)), with
 client-owned lock finalisation from
 [ADR 0021](adr/0021-client-finalises-engine-lockfiles.md), which
@@ -116,7 +116,7 @@ running the full e2e suite there is a manual step before a PR touching
 `tests/test_e2e_engine_generation.py` covers the default `new` path (no flag
 needed since ADR 0040 / CF-18.01; reachable only via the hidden
 `--engine-preview` flag before that) against the real installed
-`forge-template>=0.7,<0.8` engine (CF-08.04,
+`forge-template>=0.8,<0.9` engine (CF-08.04,
 [ADR 0020](adr/0020-engine-path-end-to-end-tests.md); range moved by
 [ADR 0026](adr/0026-adopt-the-0-4-engine-compatibility-line.md), then by
 [ADR 0031](adr/0031-adopt-the-reviewed-forge-template-0-4-1-release.md), then
@@ -173,7 +173,7 @@ gap left deliberately by CF-13.05 and the provider's release audit. It builds
 a fresh create-forge candidate wheel, installs it into a temporary Python 3.13
 environment — `forge-template` resolves alongside it automatically as a
 required dependency (ADR 0040 / CF-18.01), pinned to exactly the published
-`forge-template 0.7.0` — and uses that environment's console script and `uv`
+`forge-template 0.8.0` — and uses that environment's console script and `uv`
 executable throughout.
 
 Both accepted Data Science compositions generate twice. Every rendered file
@@ -200,7 +200,7 @@ below covers those at the same boundary.
 regression and failure matrix CF-14.02 deliberately deferred. It reuses
 `tests/conftest.py`'s session `candidate_wheel` — one `uv build` shared with
 the Data Science suite — and installs it three ways: with the `legacy` extra
-and `forge-template 0.7.0` pinned alongside it, with the `legacy` extra but
+and `forge-template 0.8.0` pinned alongside it, with the `legacy` extra but
 `forge-template` uninstalled afterward, and with a real `forge-template 0.3.2`
 from PyPI forced in afterward that sits permanently below
 `compat.SUPPORTED_ENGINE_RANGE` (ADR 0040 / CF-18.01 made `forge-template` a
@@ -264,7 +264,7 @@ suite's own pre-existing coverage discharges, to a named test.
 `tests/test_e2e_installed_streamlit.py` (CF-21.02,
 [ADR 0051](adr/0051-validate-installed-streamlit-generation.md)) reuses
 `tests/installed_client.py` and the session `installed_client` fixture --
-the candidate wheel with exactly the published `forge-template 0.7.0` -- and
+the candidate wheel with exactly the published `forge-template 0.8.0` -- and
 proves only what the client owns: the four accepted Streamlit compositions each
 generate twice with byte-identical output including the client-finalised lock,
 match the installed pipeline's own ownership plan, restore from the committed
@@ -286,14 +286,14 @@ every CF-21.02 acceptance criterion to a named test.
 `tests/test_e2e_installed_batch.py` (CF-29.02,
 [ADR 0062](adr/0062-validate-batch-through-the-installed-candidate.md)) reuses
 `tests/installed_client.py` and the session `installed_client` fixture -- the
-candidate wheel with exactly the published `forge-template 0.7.0` -- and proves
+candidate wheel with exactly the published `forge-template 0.8.0` -- and proves
 only what the client owns: the provider's four accepted batch compositions each
 generate twice with byte-identical output including the client-finalised lock,
 match the installed pipeline's own ownership plan, restore from the committed
 lock, and pass the generated project's `poe check` and its `tests/test_job.py`
 smoke under the provider's 600-second bound (the full composition again at
 Python 3.11 and 3.14); the example job then runs through both its console script
-and `python -m`; a real previous-line `forge-template 0.6.0` is rejected at exit
+and `python -m`; an older `forge-template 0.6.0` is rejected at exit
 `3` by `new` and at exit `1` by `doctor`; the provider's rejection matrix, a
 non-empty destination, a real lock failure and `--legacy --archetype batch` each
 leave nothing behind; and the recipes in `docs/user-guide/batch.md` run verbatim
@@ -304,16 +304,14 @@ contents, are provider-owned and deliberately not re-audited here.
 The same issue's second pull request adds the cross-cutting evidence around that
 suite, each piece in the module that already owns its mechanism:
 `test_install_modes_select_batch_generically` and the two `--engine-source` cases
-(the immutable public `v0.7.0` tag generates, `v0.6.0` exits `3`) in
+(the immutable public `v0.8.0` tag generates, `v0.7.0` exits `3`) in
 `tests/test_e2e_installed_cutover.py`;
 `test_batch_generation_and_job_survive_every_lane` in
 `tests/test_e2e_installed_encoding.py`; the `test_batch_*` update cases in
 `tests/test_e2e_installed_update_safety.py`; and
-`tests/test_e2e_installed_cross_line.py`, which generates `library`, `cli`,
-`data-science` and `streamlit` through the **published** `create-forge 0.5.0`
-(on its own `0.6` engine) and the candidate (on `0.7.0`) and requires every file
-to be byte-identical apart from `uv.lock` and the provider version recorded in
-`.forge/generation.json`. The Windows job names an "Installed batch tests" step
+`tests/test_e2e_installed_cross_line.py`, which now includes Batch among the
+shared selections across the 0.7 and 0.8 provider lines. The Windows job names
+an "Installed batch tests" step
 (the `alone` composition plus the fast tests), and
 `tests/test_installed_batch_evidence.py` fails the fast suite if it is dropped.
 
@@ -321,11 +319,24 @@ The canonical
 [installed batch validation](installed-batch-validation.md) record maps every
 CF-29.02 acceptance criterion to a named test.
 
+## The installed FastAPI path
+
+`tests/test_fastapi_adoption.py` answers the interactive questions through
+Questionary and checks the Boolean value in ProjectSpec.
+`tests/test_e2e_installed_fastapi.py` discovers the archetype through the
+installed console's `list --json`, runs `new` with API documentation disabled,
+and runs the generated project's locked checks. The generated tests exercise
+`/health` and the three disabled documentation routes.
+
+`tests/test_e2e_installed_cross_line.py` compares the five shared archetypes
+with released `create-forge 0.6.1` on its 0.7 provider. It compares rendered
+bytes and generation metadata after normalising the provider version.
+
 ## The installed update-safety path
 
 `tests/test_e2e_installed_update_safety.py` (CF-22.03,
 [ADR 0054](adr/0054-verify-installed-update-safety-on-the-release-candidate.md))
-reuses the same candidate wheel and the published `forge-template 0.7.0` to
+reuses the same candidate wheel and the published `forge-template 0.8.0` to
 prove CF-22.01's containment and CF-22.02's recovery through the installed
 console rather than through `create_forge.update`'s own functions. One project
 is generated by the console and copied per scenario, beside an outside directory

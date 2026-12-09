@@ -35,10 +35,11 @@ dependencies = [
     # 0.4.1 release; ADR 0042 adopted the reviewed 0.5.0 cutover release
     # (docs/engine-cutover-acceptance.md); ADR 0050 (CF-21.01) adopts the
     # reviewed 0.6.0 Streamlit provider release; ADR 0061 (CF-29.01) adopts the
-    # reviewed 0.7.0 batch provider release. src/create_forge/engine.py
+    # reviewed 0.7.0 batch provider release; ADR 0067 adopts the released
+    # 0.8.0 FastAPI provider. src/create_forge/engine.py
     # stays the only module that imports it; src/create_forge/compat.py holds
     # the range itself so `doctor` can report it without importing the engine.
-    "forge-template>=0.7,<0.8",
+    "forge-template>=0.8,<0.9",
     # uv finalises the generated lockfile and installs isolated providers
     # (ADRs 0021 and 0044). ADR 0065 moves the supported line to 0.13,
     # starting at the first release with the certificate trust-store fix.

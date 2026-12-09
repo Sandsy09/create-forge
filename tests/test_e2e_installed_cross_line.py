@@ -1,30 +1,9 @@
-"""Released client versus candidate: the existing archetypes are unchanged
-across the `0.6` to `0.7` provider line (CF-29.02, ADR 0062).
+"""Compare shared project output across the 0.7 and 0.8 provider lines.
 
-forge-template's pairing tier compared the candidate engine with the published
-`0.6.0` for the `0.6` line. For `0.7.0` it cannot, because the released client
-(`create-forge 0.5.0`, which declares `forge-template>=0.6,<0.7`) refuses the
-newer engine. The FT-28.03 hand-off therefore left the comparison to the
-client: generate the same projects through the **published** `create-forge
-0.5.0` on its own `0.6` engine and through the **candidate** on `0.7.0`, and
-show that nothing the existing archetypes render has changed.
-
-Compared byte for byte: every generated file *except*
-
-- `uv.lock`, which is the resolver's output at the moment of generation rather
-  than anything either client renders; and
-- `.forge/generation.json`, which records the provider version by design, so it
-  is compared after normalising exactly that one field. Everything else it
-  records -- the spec, the component identities and versions, the protocols and
-  every output digest -- must agree.
-
-Two positive controls keep the comparison honest: the released client really
-does run on a `0.6` engine and really does not know `batch`. That second fact is
-also the other half of the compatibility boundary: a client pinned to the
-previous line keeps exactly the catalogue it was tested against.
-
-Needs PyPI at test time for `create-forge==0.5.0`, as the rest of the e2e tier
-already needs it for the engine.
+Install the released 0.6.1 client on its supported 0.7 provider and the
+candidate on the released 0.8 provider. Compare generated file bytes and
+normalise the provider version in generation metadata. The resolver owns
+the lockfile, which is checked by the installed generation suites.
 """
 
 from __future__ import annotations
@@ -53,8 +32,8 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-_RELEASED_CLIENT = "create-forge==0.5.0"
-_RELEASED_ENGINE_PREFIX = "0.6."
+_RELEASED_CLIENT = "create-forge==0.6.1"
+_RELEASED_ENGINE_PREFIX = "0.7."
 _NOT_COMPARED = {"uv.lock", ".forge/generation.json"}
 
 _ANSWERS = {
@@ -81,6 +60,7 @@ _EXISTING = (
     Existing("cli"),
     Existing("data-science", ("jupyter",)),
     Existing("streamlit"),
+    Existing("batch"),
 )
 
 
@@ -95,7 +75,7 @@ class Released:
 
 @pytest.fixture(scope="module")
 def released_client(e2e_child_env: dict[str, str]) -> Iterator[Released]:
-    """`create-forge==0.5.0` from PyPI in a fresh environment, resolving its own
+    """`create-forge==0.6.1` from PyPI in a fresh environment, resolving its own
     declared `forge-template` line -- nothing pinned, nothing forced."""
     with tempfile.TemporaryDirectory(prefix="create-forge-released-client-") as tmp:
         root = Path(tmp)
@@ -171,15 +151,14 @@ def test_the_released_client_runs_on_the_previous_provider_line(
     integration = json.loads(result.stdout)["integration"]
 
     assert integration["engine_package"].startswith(_RELEASED_ENGINE_PREFIX)
-    assert integration["engine_range"] == "forge-template>=0.6,<0.7"
+    assert integration["engine_range"] == "forge-template>=0.7,<0.8"
 
 
-def test_the_released_client_does_not_know_batch(
+def test_the_released_client_does_not_know_fastapi(
     released_client: Released, tmp_path: Path
 ) -> None:
     """A client pinned to the previous line keeps exactly the catalogue it was
-    tested against: `batch` is an unknown archetype to it, and nothing is
-    written. This is the other half of the compatibility boundary ADR 0061 draws.
+    tested against. FastAPI is unknown to the released client.
     """
     listing = run(
         [str(released_client.console), "list"],
@@ -188,16 +167,16 @@ def test_the_released_client_does_not_know_batch(
     )
     assert_success(listing, "released client list")
     rows = [line.split() for line in listing.stdout.splitlines()]
-    assert not any(row[:2] == ["batch", "archetype"] for row in rows)
+    assert not any(row[:2] == ["fastapi", "archetype"] for row in rows)
 
     destination = tmp_path / "proj"
     result = run(
         [
             str(released_client.console),
             "new",
-            "No Batch Here",
+            "No FastAPI Here",
             "--archetype",
-            "batch",
+            "fastapi",
             "--yes",
             "--path",
             str(destination),
@@ -222,8 +201,8 @@ def test_the_released_client_does_not_know_batch(
 def test_existing_archetype_output_is_unchanged_across_the_provider_line(
     installed_client: InstalledClient, released_client: Released, case: Existing
 ) -> None:
-    """The same answers through the published client (on its `0.6` engine) and
-    the candidate (on `0.7.0`) render byte-identical projects, apart from the
+    """The same answers through the published client (on its `0.7` engine) and
+    the candidate (on `0.8.0`) render byte-identical projects, apart from the
     resolver's lock and the provider version the metadata records.
     """
     with tempfile.TemporaryDirectory(
@@ -241,7 +220,7 @@ def test_existing_archetype_output_is_unchanged_across_the_provider_line(
                 released_dest.parent,
                 env=released_client.env,
             ),
-            f"published create-forge 0.5.0: {case.archetype}",
+            f"published create-forge 0.6.1: {case.archetype}",
         )
         assert_success(
             run(

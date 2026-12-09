@@ -298,7 +298,7 @@ def test_install_modes_engine_source_at_the_released_tag_generates_batch(
     installed_client: InstalledClient, _forge_template_reachable: None
 ) -> None:
     """CF-29.02 AC-1: the isolated `--engine-source` route, pointed at the
-    immutable public `v0.7.0` tag, provisions that engine out of process and
+    immutable public `v0.8.0` tag, provisions that engine out of process and
     generates `batch` -- the published artefact, not a sibling checkout. Such a
     project records no provenance (`create-forge update` does not apply to it),
     so the proof is the generated tree itself plus the explicit notice.
@@ -328,7 +328,7 @@ def test_install_modes_engine_source_at_the_released_tag_generates_batch(
 def test_install_modes_engine_source_at_the_previous_tag_exits_3(
     installed_client: InstalledClient, _forge_template_reachable: None
 ) -> None:
-    """The previous line's tag lacks `batch` and is outside the supported range,
+    """The previous line's tag predates FastAPI and is outside the supported range,
     so the isolated route rejects it at exit `3` before generating anything --
     the range check fires before the missing archetype could surface as an
     "unknown archetype". Complements the pre-existing `v0.3.0` boundary case.
@@ -338,18 +338,18 @@ def test_install_modes_engine_source_at_the_previous_tag_exits_3(
     result = run(
         [
             str(installed_client.console),
-            *_engine_new_args(dest, archetype=_BATCH),
+            *_engine_new_args(dest, archetype="fastapi"),
             "--engine-source",
             "https://github.com/Sandsy09/forge-template",
             "--engine-ref",
-            "v0.6.0",
+            "v0.7.0",
         ],
         dest.parent,
         env=installed_client.env,
     )
     normalised = " ".join((result.stdout + result.stderr).split())
     assert result.returncode == 3, normalised
-    assert "forge-template>=0.7,<0.8" in normalised
+    assert "forge-template>=0.8,<0.9" in normalised
     assert not dest.exists()
     assert [
         p for p in dest.parent.iterdir() if p.name.startswith(".create-forge-")

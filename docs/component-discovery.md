@@ -26,17 +26,14 @@ Git/hook lifecycle, and engine-native `update` remain open, filed as
 The `forge-template` dependency -- required since CF-18.01, previously the
 optional `engine` extra ([#9](https://github.com/Sandsy09/create-forge/issues/9),
 [ADR 0018](adr/0018-pypi-distribution-and-the-first-engine-range.md)) -- is
-range-bound to `>=0.7,<0.8`
-([ADR 0061](adr/0061-adopt-the-0-7-batch-provider-line.md), following
-[ADR 0050](adr/0050-adopt-the-0-6-streamlit-provider-line.md) and
-[ADR 0042](adr/0042-engine-cutover-acceptance-and-support-policy.md)). That
-production catalogue ships sixteen descriptors, including `library`, the
-optionless `cli`, `streamlit` and `batch` archetypes, and `data-science`, plus
-the `github` platform and eight tooling capabilities, which discovery returns
-unchanged. `streamlit` and `batch` reach the client through discovery alone: no
-shipped module names either, and each declares no requirements, conflicts or
-options. Archetype order in the interactive prompt is the provider's discovery
-order, which the client does not reorder or default (`batch` sorts first).
+range-bound to `>=0.8,<0.9`
+([ADR 0067](adr/0067-adopt-the-0-8-fastapi-provider-line.md)). The catalogue
+ships 17 descriptors, including the new `fastapi` archetype. Discovery exposes
+its Boolean `enable_docs` option and default `true` through the same descriptor
+contract as other components. The interactive prompt uses the provider's
+option description and default. To disable API documentation non-interactively,
+pass `--component-option fastapi.enable_docs=false`. The archetype prompt
+follows provider discovery order.
 `pipeline.discover_catalogue()` wraps one `engine.discover()` call in a frozen
 `Catalogue` with kind-grouped access (`archetypes`, `of_kind`, `get`,
 `kind_of`, `required_ids`), so `cli.py` selects every component kind from a
@@ -60,7 +57,7 @@ itself, not that selection layer.
 
 1. call the public `forge_template.get_engine_info()` facade once;
 2. require the installed package version to fall within
-   `create_forge.compat.SUPPORTED_ENGINE_RANGE` (`>=0.7,<0.8`);
+   `create_forge.compat.SUPPORTED_ENGINE_RANGE` (`>=0.8,<0.9`);
 3. require an overlap between the installed engine's ProjectSpec protocols and
    `create_forge.compat.SUPPORTED_PROJECTSPEC_PROTOCOLS`;
 4. require an overlap between its component-manifest protocols and

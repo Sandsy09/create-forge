@@ -61,7 +61,7 @@ DOCS_INDEX = REPO_ROOT / "docs" / "README.md"
 SRC_ROOT = REPO_ROOT / "src" / "create_forge"
 ENGINE_ADAPTER = SRC_ROOT / "engine.py"
 
-ENGINE_REQUIREMENT = "forge-template>=0.7,<0.8"
+ENGINE_REQUIREMENT = "forge-template>=0.8,<0.9"
 UV_REQUIREMENT = "uv>=0.13.4,<0.14"
 
 # ADR 0038 raised the Copier floor past the destination-escape advisories
@@ -222,7 +222,7 @@ def test_engine_extra_is_retired_and_legacy_extra_holds_copier() -> None:
     )
 
     contract_text = INTEGRATION_CONTRACT.read_text(encoding="utf-8")
-    expected = f"| v0.6.x | `{ENGINE_REQUIREMENT}` | 1 (supported) |"
+    expected = f"| Source | `{ENGINE_REQUIREMENT}` | 1 (supported) |"
     assert expected in contract_text, (
         "docs/integration-contract.md's compatibility table must record the "
         "same range this test just verified in pyproject.toml (ADR 0042)."

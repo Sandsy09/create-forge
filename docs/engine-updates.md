@@ -44,7 +44,8 @@ own path.
 
 | create-forge line | Compatibility-line dependency | Declared range | Status |
 | --- | --- | --- | --- |
-| v0.6.x default `new` (required) | `forge-template` | `>=0.7,<0.8` | Current architecture; the `0.7` batch provider line (ADR 0061, CF-29.01), released as `create-forge 0.6.0` (ADR 0064, CF-29.03) |
+| Source default `new` (required) | `forge-template` | `>=0.8,<0.9` | FastAPI provider adoption (ADR 0067) |
+| v0.6.x default `new` (required) | `forge-template` | `>=0.7,<0.8` | Published Batch client line (ADR 0064) |
 | v0.5.x default `new` (required) | `forge-template` | `>=0.6,<0.7` | Superseded by v0.6.x (ADR 0064); the Streamlit client release, adopting the `0.6` provider line (ADR 0050, CF-21.01), published as `create-forge 0.5.0` (ADR 0056, CF-21.03) |
 | v0.4.x default `new` (required) | `forge-template` | `>=0.5,<0.6` | Superseded by v0.5.x (ADR 0056); the engine-default cutover release, published as `create-forge 0.4.0` (ADR 0042, CF-18.01; ADR 0049, CF-18.07) |
 | v0.3.x default `new` | `copier` | `>=9.16,<10` | Now the `--legacy` route's dependency, behind the optional `legacy` extra (floor raised to 9.15.2 by ADR 0038, then to 9.16 by ADR 0039 on required-behaviour evidence) |
@@ -68,7 +69,9 @@ governs, performed by
 ([ADR 0050](adr/0050-adopt-the-0-6-streamlit-provider-line.md)) crossed the
 next line, to `>=0.6,<0.7`, the same way, and CF-29.01
 ([ADR 0061](adr/0061-adopt-the-0-7-batch-provider-line.md)) crossed the one
-after, to `>=0.7,<0.8`. `typer`, `questionary`,
+after, to `>=0.7,<0.8`.
+[ADR 0067](adr/0067-adopt-the-0-8-fastapi-provider-line.md) adopts
+`>=0.8,<0.9` from the published FastAPI release. `typer`, `questionary`,
 `pydantic`, and `rich` remain ordinary dependencies: unbounded above, freely
 updated by Dependabot, out of scope for everything below. `platformdirs`
 ([ADR 0039](adr/0039-copier-cache-diagnostics.md)) is likewise ordinary —
@@ -126,8 +129,7 @@ compatibility table in the same change.
 worked example: it moved `forge-template` from `>=0.3.1,<0.4` to
 `>=0.4,<0.5` with no `engine.py` edit, because `0.4.0` preserved both
 protocol tuples and every public signature.
-[ADR 0050](adr/0050-adopt-the-0-6-streamlit-provider-line.md) is the newest:
-it moved `forge-template` from `>=0.5,<0.6` to `>=0.6,<0.7` for the Streamlit
+[ADR 0050](adr/0050-adopt-the-0-6-streamlit-provider-line.md) then moved `forge-template` from `>=0.5,<0.6` to `>=0.6,<0.7` for the Streamlit
 provider release, again with no `engine.py` edit, because `0.6.0` changed
 neither protocol tuple nor the public facade -- its source diff over the
 facade is empty.
@@ -137,6 +139,9 @@ empty again and no protocol tuple moved, though the provider's `engine.py` was
 split into private modules behind that frozen facade. It also made `doctor`'s
 `engine` row apply this range -- a pre-existing gap (it checked presence
 only) that the provider's hand-off recorded.
+[ADR 0067](adr/0067-adopt-the-0-8-fastapi-provider-line.md) crosses to
+`>=0.8,<0.9` with the existing facade and protocols. Its tests cover the
+FastAPI option flow and installed generation against the published provider.
 
 Breaking changes then follow the sequence the
 [integration contract](integration-contract.md#release-coordination) already

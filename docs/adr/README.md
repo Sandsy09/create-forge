@@ -69,6 +69,7 @@ format](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions
 - [0064 — Publish create-forge 0.6.0 and close the batch roadmap's client work](0064-publish-create-forge-0-6-0.md)
 - [0065 — Adopt the patched uv 0.13 line](0065-adopt-patched-uv-0-13.md)
 - [0066 — Version the list JSON catalogue](0066-version-the-list-json-catalogue.md)
+- [0067 — Adopt the 0.8 FastAPI provider line](0067-adopt-the-0-8-fastapi-provider-line.md)
 
 Add a new record by copying the most recent one and incrementing the number.
 Records are immutable: supersede them rather than editing.
