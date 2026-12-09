@@ -39,8 +39,8 @@ Pinning is per image, so it still receives GitHub's routine image updates
 - `linux-checks.yml` is a reusable workflow (`workflow_call`, one required
   `runner` input) holding the Linux jobs: documentation, lint, the Python
   3.11–3.14 test matrix, wheel contents, the dependency floor, network tests
-  and end-to-end generation. It has read-only permissions and the same SHA
-  pins as every other workflow.
+  and two end-to-end generation jobs sharing the checked wheel. It has
+  read-only permissions and the same SHA pins as every other workflow.
 - `ci.yml` calls it once with the baseline label. The required aggregate
   `All checks passed` needs that call and the Windows jobs.
 - `runner-canary.yml` calls it once with the canary label, on the same triggers

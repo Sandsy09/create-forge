@@ -286,6 +286,47 @@ def test_reusable_linux_workflow_takes_its_runner_from_the_caller() -> None:
     assert workflow["permissions"] == {"contents": "read"}
 
 
+def test_linux_e2e_runs_both_lanes_against_the_checked_wheel() -> None:
+    jobs = _workflow("linux-checks.yml")["jobs"]
+    wheel = jobs["wheel"]
+    e2e = jobs["e2e"]
+    assert "needs" not in wheel
+    assert e2e["needs"] == "wheel"
+    assert "if" not in e2e
+    assert e2e["strategy"] == {
+        "fail-fast": False,
+        "matrix": {"lane": ["engine and Streamlit", "lifecycle and compatibility"]},
+    }
+
+    upload = next(
+        step["with"]
+        for step in wheel["steps"]
+        if step.get("uses", "").startswith("actions/upload-artifact@")
+    )
+    download = next(
+        step["with"]
+        for step in e2e["steps"]
+        if step.get("uses", "").startswith("actions/download-artifact@")
+    )
+    assert upload["name"] == download["name"]
+    assert upload["path"] == download["path"] + "/*.whl"
+    assert upload["if-no-files-found"] == "error"
+    assert upload["overwrite"] is True
+    assert set(download) == {"name", "path"}
+
+    tests = next(
+        step for step in e2e["steps"] if step.get("name") == "End-to-end tests"
+    )
+    files = tests["env"]["ENGINE_E2E_FILES"].split()
+    assert files == [
+        "tests/test_e2e_engine_generation.py",
+        "tests/test_e2e_installed_streamlit.py",
+    ]
+    assert all((_REPO_ROOT / path).is_file() for path in files)
+    assert "CREATE_FORGE_CANDIDATE_WHEEL=" in tests["run"]
+    assert "--ignore=$path" in tests["run"]
+
+
 def test_workflow_security_contract_is_linked_from_entry_points() -> None:
     """The canonical contract must be reachable from the top-level docs."""
     link_re = re.compile(r"\([^)]*workflow-security\.md[^)]*\)")

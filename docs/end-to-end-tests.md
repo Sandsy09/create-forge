@@ -68,6 +68,19 @@ and `e2e`: `pytest -m 'not network and not e2e'`. `uv run pytest -m network`
 and `uv run poe test:e2e` run each tier standalone. `pytest -m network` and
 `-m e2e` are equivalent to the poe tasks and useful for a single focused run.
 
+## Linux CI lanes
+
+The Linux workflow checks one wheel and uploads it for both end-to-end jobs.
+Each job downloads that run's wheel and passes its path through
+`CREATE_FORGE_CANDIDATE_WHEEL`. The wheel and end-to-end jobs can start
+independently of lint. All are required by protected Linux CI.
+
+One job runs the default-engine generation and installed Streamlit modules.
+The second uses the same file list as exclusions and runs every other
+`e2e` case, including cases in new modules. The full marker still runs
+through `uv run poe test:e2e` locally. The protected workflow and the canary
+use the same split on each of their triggers.
+
 ## The Copier path
 
 `tests/test_e2e_generation.py`'s session-scoped fixture scaffolds exactly one
@@ -333,7 +346,8 @@ recorded provider equal to the installed one every target classifies
 the recorded per-target digests in the committed `.forge/generation.json` to
 make `update --degraded` see a pristine, changed, removed and added target, and
 uses a pre-existing `.git/index.lock` to make the real `git add -A` fail. It
-runs on Linux in the `e2e` job and on Windows in `e2e-windows`, which names it
+runs in the Linux lifecycle and compatibility lane and on Windows in
+`e2e-windows`, which names it
 explicitly because that job's test list is hand-picked; the symlinked-parent
 case is POSIX-only. Not covered installed: the normal route's real three-way
 merge (`tests/test_update_engine.py` proves it) and renames
@@ -362,7 +376,7 @@ corrupted response from a hand-built `forge_template` look-alike, for each of
 the four ways it can be malformed; a real failing `git commit` and a real
 engine-source connection failure, both showing only the fixed message. It runs
 on Windows in a dedicated CI job at the supported Python window's edges plus
-the default (3.11/3.13/3.14), and on Linux in the `e2e` job (`poe test:e2e`)
+the default (3.11/3.13/3.14), and in the Linux lifecycle and compatibility lane
 as a UTF-8 control, where the two Windows-only lanes skip.
 
 The canonical
@@ -453,10 +467,11 @@ it skips rather than fails when GitHub is unreachable.
   CF-18.05's retained legacy Copier route and rejected preview-project
   transition, extended by CF-18.06's install-mode, cutover-specific
   failure/boundary, and documented-recipe evidence.
-- [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)'s `e2e` job —
-  where the installed suites run in CI, and how the job stays separate from
-  `network`; its `e2e-windows` job also runs the installed cutover suite's
-  install-mode and legacy cases on `windows-latest` (CF-18.06).
+- [`.github/workflows/linux-checks.yml`](../.github/workflows/linux-checks.yml)
+  defines the Linux end-to-end matrix and its separate network job.
+  [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)'s `e2e-windows` job
+  runs the installed cutover suite's install-mode and legacy cases on
+  `windows-latest` (CF-18.06).
 
 When end-to-end behaviour or its CI placement changes, update this contract
 and its executable examples in the same pull request.

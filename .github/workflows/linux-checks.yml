@@ -42,8 +42,8 @@ jobs:
           if-no-files-found: error
   # ---------------------------------------------------------------------------
   # Same gate as `uv run pre-commit run --all-files` locally: ruff, and the
-  # whitespace/EOF/toml/yaml hooks. Everything else waits on this so a
-  # formatting slip doesn't burn the matrix below.
+  # whitespace/EOF/toml/yaml hooks. The fast matrix, floor and network jobs
+  # wait for lint. The wheel and end-to-end jobs have their own prerequisites.
   # ---------------------------------------------------------------------------
   lint:
     name: Lint
@@ -96,12 +96,12 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # Invariant 5: templates.toml must ship in the wheel. Passes locally and
-  # breaks on a user's first `uvx` run if this ever regresses.
+  # breaks on a user's first `uvx` run if this ever regresses. Both end-to-end
+  # lanes use the checked wheel from this job.
   # ---------------------------------------------------------------------------
   wheel:
     name: Wheel contents
     runs-on: ${{ inputs.runner }}
-    needs: lint
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -112,11 +112,18 @@ jobs:
           enable-cache: true
           python-version: "3.13"
 
-      - name: Install dependencies
-        run: uv sync --all-groups --all-extras
+      - name: Build and check candidate wheel
+        run: |
+          uv run --no-project python scripts/check_wheel.py --output-dir "$RUNNER_TEMP/create-forge-candidate"
+          sha256sum "$RUNNER_TEMP"/create-forge-candidate/*.whl
 
-      - name: Check wheel
-        run: uv run poe check:wheel
+      - name: Upload checked candidate wheel
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: create-forge-candidate-${{ inputs.runner }}
+          path: ${{ runner.temp }}/create-forge-candidate/*.whl
+          if-no-files-found: error
+          overwrite: true
 
   # ---------------------------------------------------------------------------
   # Runs the fast suite against the *lowest* versions the published metadata
@@ -180,50 +187,21 @@ jobs:
         run: uv run pytest -m network
 
   # ---------------------------------------------------------------------------
-  # Everything marked @pytest.mark.e2e: the real `create-forge` console
-  # script against both generation paths, and each generated project's own
-  # `uv run poe check`. A distinct job and marker from `network` above --
-  # this is dramatically slower (minutes, not seconds) and must stay
-  # separable from the drift guard. Git identity is supplied per-subprocess
-  # by the tests themselves, so no runner-level git config step is needed
-  # here. Skips (not fails) if GitHub is unreachable, and also runs on the
-  # Monday cron alongside `network` for the same reason.
-  #
-  # Four suites: `test_e2e_generation.py` (CF-07.06, ADR 0016) is the
-  # `--legacy` Copier path -- forge-template's latest released tag, its
-  # post-generation `_tasks` (git init, uv sync, pre-commit install).
-  # `test_e2e_engine_generation.py` (CF-08.04, ADR 0020) is the default
-  # engine path (ADR 0040 / CF-18.01; reachable only via the hidden
-  # `--engine-preview` flag before that) -- every discovered archetype, plus
-  # a real released-install compatibility boundary (an out-of-range engine,
-  # and a broken install with no engine at all, now that it is a required
-  # dependency), each rejected with nothing written. CF-13.05 (ADR 0030)
-  # added the Data Science composition there. `test_e2e_installed_data_science.py`
-  # (CF-14.02, ADR 0032) additionally builds and installs the client
-  # candidate wheel, exercises both Data Science compositions, and checks the
-  # full composition at the Python window edges. `test_e2e_installed_rollout.py`
-  # (CF-14.03, ADR 0033) reuses that wheel for the Library / CLI Application
-  # default engine paths, the `--legacy` Copier path in a wheel with no
-  # engine installed, a real out-of-range engine, and the full selection /
-  # option / destination / lock / cleanup failure matrix.
-  # `test_e2e_installed_streamlit.py` (CF-21.02, ADR 0051) reuses the same
-  # wheel for the four accepted Streamlit compositions (each restored from its
-  # committed lock and run under the provider's 600-second check/smoke bound),
-  # a real previous-line engine, and the Streamlit failure cases. Those
-  # scientific-Python/Jupyter dependency trees, live notebooks, and the extra
-  # installed environments hold the 60-minute budget.
-  # `test_e2e_installed_update_safety.py` (CF-22.03, ADR 0054) reuses the wheel
-  # once more for update safety through the installed console: real changed,
-  # removed and added targets, dry-run, containment refusals, and the recovery
-  # commands the console prints, against an outside sentinel file. It runs on
-  # Linux here and on Windows in `e2e-windows` (ci.yml); one CI run of the same
-  # candidate therefore covers both this and the Streamlit suite.
+  # The full e2e marker runs across two parallel jobs. Measured module times
+  # put engine generation and Streamlit together. The other lane excludes
+  # those files and picks up every other e2e test, including new modules.
+  # Both lanes share the checked wheel and remain part of Linux CI on every
+  # trigger. See docs/end-to-end-tests.md for the case and platform coverage.
   # ---------------------------------------------------------------------------
   e2e:
-    name: End-to-end generation
+    name: End-to-end generation (${{ matrix.lane }})
     runs-on: ${{ inputs.runner }}
-    needs: lint
+    needs: wheel
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [engine and Streamlit, lifecycle and compatibility]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -235,7 +213,36 @@ jobs:
           python-version: "3.13"
 
       - name: Install dependencies
-        run: uv sync --all-groups --all-extras
+        run: uv sync --locked --all-groups --all-extras
+
+      - name: Download checked candidate wheel
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: create-forge-candidate-${{ inputs.runner }}
+          path: ${{ runner.temp }}/create-forge-candidate
 
       - name: End-to-end tests
-        run: uv run poe test:e2e
+        shell: bash
+        env:
+          E2E_LANE: ${{ matrix.lane }}
+          ENGINE_E2E_FILES: >-
+            tests/test_e2e_engine_generation.py
+            tests/test_e2e_installed_streamlit.py
+        run: |
+          wheels=("$RUNNER_TEMP"/create-forge-candidate/*.whl)
+          if [[ ${#wheels[@]} -ne 1 || ! -f ${wheels[0]} ]]; then
+            echo "::error::Expected exactly one checked candidate wheel"
+            exit 1
+          fi
+          export CREATE_FORGE_CANDIDATE_WHEEL="${wheels[0]}"
+          sha256sum "$CREATE_FORGE_CANDIDATE_WHEEL"
+          read -r -a engine_tests <<< "$ENGINE_E2E_FILES"
+          if [[ "$E2E_LANE" == "engine and Streamlit" ]]; then
+            uv run --no-sync poe test:e2e "${engine_tests[@]}"
+          else
+            ignored=()
+            for path in "${engine_tests[@]}"; do
+              ignored+=("--ignore=$path")
+            done
+            uv run --no-sync poe test:e2e "${ignored[@]}"
+          fi
