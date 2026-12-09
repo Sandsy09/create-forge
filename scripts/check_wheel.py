@@ -18,6 +18,8 @@ closes both.
 
 from __future__ import annotations
 
+import argparse
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -56,8 +58,13 @@ def _build_wheel(out_dir: Path) -> Path:
     return wheels[0]
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     """Build a wheel and fail loudly if the registry or a module is missing."""
+    parser = argparse.ArgumentParser(description="Check a fresh create-forge wheel.")
+    parser.add_argument(
+        "--output-dir", type=Path, help="Copy the checked wheel to this directory."
+    )
+    args = parser.parse_args(argv)
     with tempfile.TemporaryDirectory() as tmp:
         wheel = _build_wheel(Path(tmp))
         with zipfile.ZipFile(wheel) as archive:
@@ -71,6 +78,10 @@ def main() -> int:
                 file=sys.stderr,
             )
             return 1
+
+        if args.output_dir is not None:
+            args.output_dir.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(wheel, args.output_dir / wheel.name)
 
         missing = [m for m in _expected_module_members() if m not in names]
         if missing:
